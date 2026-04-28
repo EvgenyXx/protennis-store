@@ -1,21 +1,20 @@
 package com.protennis.store.modules.product.service;
 
 import com.protennis.store.common.config.StorageProperties;
+import com.protennis.store.modules.product.exception.ImageStorageException;
+import com.protennis.store.modules.product.exception.InvalidImageFileException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
+import java.nio.file.*;
 import java.util.UUID;
 
 /**
- * Сервис для загрузки изображений на локальный диск.
- * Валидирует файл, сохраняет и возвращает URL.
+ * Сервис загрузки изображений:
+ * валидирует файл, сохраняет на диск и возвращает URL.
  */
 @Service
 @Slf4j
@@ -39,8 +38,8 @@ public class ImageStorageService {
             return properties.getBaseUrl() + "/" + fileName;
 
         } catch (IOException e) {
-            log.error("File upload failed: {}", file.getOriginalFilename(), e);
-            throw new IllegalStateException("Failed to store file");
+            log.error("Ошибка загрузки файла: {}", file.getOriginalFilename(), e);
+            throw new ImageStorageException(file.getOriginalFilename());
         }
     }
 
@@ -50,22 +49,36 @@ public class ImageStorageService {
 
     private String getExtension(String name) {
         if (name == null || !name.contains(".")) {
-            throw new IllegalArgumentException("Invalid file name");
+            throw new InvalidImageFileException("Некорректное имя файла");
         }
         return name.substring(name.lastIndexOf('.') + 1);
     }
 
     private void validate(MultipartFile file) {
         if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException("File is empty");
+            throw new InvalidImageFileException("Файл пустой");
         }
+
         if (file.getSize() > properties.getMaxSize()) {
-            throw new IllegalArgumentException("File too large");
+            throw new InvalidImageFileException("Файл слишком большой");
         }
-        if (file.getContentType() == null || !file.getContentType().startsWith("image/")) {
-            throw new IllegalArgumentException("Only image files allowed");
+
+        String contentType = file.getContentType();
+        if (contentType == null || !contentType.startsWith("image/")) {
+            throw new InvalidImageFileException("Разрешены только изображения");
         }
     }
 
-    // TODO: tests
+    public void delete(String fileUrl) {
+        try {
+            String fileName = fileUrl.substring(fileUrl.lastIndexOf("/") + 1);
+            Path path = Paths.get(properties.getUploadDir()).resolve(fileName);
+            Files.deleteIfExists(path);
+        } catch (IOException e) {
+            log.error("Ошибка удаления файла: {}", fileUrl, e);
+            throw new ImageStorageException(fileUrl);
+        }
+    }
+
+    // TODO: unit + integration тесты
 }

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin | Товары</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="p-6 text-white" style="
+    background: url('/img.png') no-repeat center center fixed;
+    background-size: cover;
+">
+<div class="fixed inset-0 bg-black bg-opacity-60 -z-10"></div>
+
+<!-- 🔥 ЛОГО -->
+<div class="text-center py-8">
+    <h1 class="text-5xl font-extrabold tracking-wide drop-shadow-[0_0_20px_rgba(59,130,246,0.6)]">
+        <span class="bg-gradient-to-r from-white via-gray-300 to-white bg-clip-text text-transparent">
+            Pro
+        </span>
+        <span class="bg-gradient-to-r from-blue-400 via-purple-500 to-blue-400 bg-clip-text text-transparent">
+            Tennis
+        </span>
+    </h1>
+    <div class="mt-2 text-sm tracking-[0.3em] text-gray-300 uppercase">
+        admin panel
+    </div>
+    <div class="mt-4 flex justify-center">
+        <div class="w-24 h-[2px] bg-gradient-to-r from-transparent via-blue-400 to-transparent"></div>
+    </div>
+</div>
+
+<!-- СПИСОК -->
+<div class="mb-6">
+    <h2 class="text-xl mb-2">📋 Список товаров</h2>
+    <div id="productList" class="space-y-2"></div>
+</div>
+
+<!-- ФОРМА -->
+<div class="bg-white/10 backdrop-blur-md p-6 rounded-xl shadow w-[500px] space-y-3 border border-white/20">
+    <input id="productId" type="hidden"/>
+    <input id="name" placeholder="Название" class="w-full p-2 border rounded bg-transparent"/>
+    <textarea id="description" placeholder="Описание" class="w-full p-2 border rounded bg-transparent"></textarea>
+    <input id="price" type="number" placeholder="Цена" class="w-full p-2 border rounded bg-transparent"/>
+    <input id="brand" placeholder="Бренд" class="w-full p-2 border rounded bg-transparent"/>
+    <input id="category" placeholder="Категория" class="w-full p-2 border rounded bg-transparent"/>
+    <input id="stock" type="number" placeholder="Остаток" class="w-full p-2 border rounded bg-transparent"/>
+    <input id="files" type="file" multiple class="mb-3"/>
+
+    <div class="flex gap-3">
+        <button onclick="createProduct()" class="bg-blue-600 px-4 py-2 rounded w-full">
+            ➕ Создать
+        </button>
+        <button onclick="updateProduct()" class="bg-yellow-500 px-4 py-2 rounded w-full">
+            ✏️ Обновить
+        </button>
+    </div>
+</div>
+
+<script>
+    async function loadProducts() {
+        const res = await fetch("http://localhost:8080/api/v1/products");
+        const data = await res.json();
+
+        const list = document.getElementById("productList");
+        list.innerHTML = "";
+
+        data.content.forEach(p => {
+            const div = document.createElement("div");
+            div.className = "p-3 bg-white/10 backdrop-blur-md rounded shadow cursor-pointer hover:bg-white/20 border border-white/20";
+            div.innerHTML = `<b>${p.name}</b> (ID: ${p.id})`;
+            div.onclick = () => fillForm(p.id);
+            list.appendChild(div);
+        });
+    }
+
+    async function fillForm(id) {
+        const res = await fetch(`http://localhost:8080/api/v1/products/${id}`);
+        const p = await res.json();
+
+        document.getElementById("productId").value = p.id;
+        document.getElementById("name").value = p.name || "";
+        document.getElementById("description").value = p.description || "";
+        document.getElementById("price").value = p.price || "";
+        document.getElementById("brand").value = p.brand || "";
+        document.getElementById("category").value = p.category || "";
+        document.getElementById("stock").value = p.stock || "";
+    }
+
+    async function uploadImages(files) {
+        if (!files.length) return [];
+
+        const formData = new FormData();
+        for (let f of files) {
+            formData.append("files", f);
+        }
+
+        const res = await fetch("http://localhost:8080/api/v1/images/upload", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await res.json();
+        return data.urls;
+    }
+
+    async function createProduct() {
+        const files = document.getElementById("files").files;
+        const imageUrls = await uploadImages(files);
+
+        const product = {
+            name: getValue("name"),
+            description: getValue("description"),
+            price: getNumber("price"),
+            brand: getValue("brand"),
+            category: getValue("category"),
+            stock: getNumber("stock"),
+            images: imageUrls
+        };
+
+        const res = await fetch("http://localhost:8080/api/v1/products", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(product)
+        });
+
+        if (res.ok) {
+            alert("✅ Создано");
+            loadProducts();
+        } else {
+            alert("❌ Ошибка");
+        }
+    }
+
+    async function updateProduct() {
+        const id = document.getElementById("productId").value;
+
+        if (!id) {
+            alert("❌ Сначала выбери товар");
+            return;
+        }
+
+        const files = document.getElementById("files").files;
+        const imageUrls = await uploadImages(files);
+
+        const product = {
+            name: getValue("name"),
+            description: getValue("description"),
+            price: getNumber("price"),
+            brand: getValue("brand"),
+            category: getValue("category"),
+            stock: getNumber("stock"),
+            images: imageUrls.length ? imageUrls : null
+        };
+
+        const res = await fetch(`http://localhost:8080/api/v1/products/${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(product)
+        });
+
+        if (res.ok) {
+            alert("✅ Обновлено");
+            loadProducts();
+        } else {
+            alert("❌ Ошибка");
+        }
+    }
+
+    function getValue(id) {
+        const v = document.getElementById(id).value;
+        return v ? v : null;
+    }
+
+    function getNumber(id) {
+        const v = document.getElementById(id).value;
+        return v ? Number(v) : null;
+    }
+
+    loadProducts();
+</script>
+</body>
+</html>

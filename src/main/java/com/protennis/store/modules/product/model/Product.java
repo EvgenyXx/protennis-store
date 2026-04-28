@@ -37,7 +37,13 @@ public class Product {
     private BigDecimal price;
 
     private String brand;
-    private String category;
+
+
+    @ManyToOne
+    @JoinColumn(name = "category_id")
+    private Category category;
+
+
     private Integer stock;
 
     // 🔥 ВАЖНО: список изображений

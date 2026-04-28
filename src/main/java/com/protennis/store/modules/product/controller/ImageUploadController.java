@@ -1,7 +1,7 @@
 package com.protennis.store.modules.product.controller;
 
 import com.protennis.store.modules.product.api.ImageApi;
-import com.protennis.store.modules.product.dto.ImageUploadResponse;
+import com.protennis.store.modules.product.dto.response.ImageUploadResponse;
 import com.protennis.store.modules.product.service.ImageStorageService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;

@@ -1,4 +1,4 @@
-package com.protennis.store.modules.product.dto;
+package com.protennis.store.modules.product.dto.response;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;

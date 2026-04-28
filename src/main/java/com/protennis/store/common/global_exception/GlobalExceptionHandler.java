@@ -1,5 +1,6 @@
 package com.protennis.store.common.global_exception;
 
+import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -39,6 +40,27 @@ public class GlobalExceptionHandler {
                 .toList();
 
         log.warn("Validation failed: {}", errors);
+
+        ErrorResponse response = ErrorResponse.builder()
+                .message("Validation error")
+                .errorCode("VALIDATION_ERROR")
+                .status(400)
+                .timestamp(LocalDateTime.now())
+                .errors(errors)
+                .build();
+
+        return ResponseEntity.badRequest().body(response);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ErrorResponse> handleConstraintViolation(ConstraintViolationException ex) {
+
+        var errors = ex.getConstraintViolations()
+                .stream()
+                .map(v -> v.getPropertyPath() + ": " + v.getMessage())
+                .toList();
+
+        log.warn("Constraint violation: {}", errors);
 
         ErrorResponse response = ErrorResponse.builder()
                 .message("Validation error")

@@ -1,4 +1,4 @@
-package com.protennis.store.modules.product.dto;
+package com.protennis.store.modules.product.dto.response;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -23,6 +23,11 @@ public record ProductResponse(
         @Schema(description = "Категория", example = "Rackets")
         String category,
 
-        @Schema(description = "URL изображения", example = "https://example.com/image.jpg")
-         List<String> images // просто URL
+        @Schema(description = "Описание товара", example = "Профессиональная теннисная ракетка для продвинутых игроков")
+        String description,
+
+        @Schema(description = "Список изображений товара")
+        List<String> images
+
+
 ) {}
