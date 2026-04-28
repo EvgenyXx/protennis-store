@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 @Schema(description = "Ответ с данными товара")
 public record ProductResponse(
@@ -26,8 +27,13 @@ public record ProductResponse(
         @Schema(description = "Описание товара", example = "Профессиональная теннисная ракетка для продвинутых игроков")
         String description,
 
-        @Schema(description = "Список изображений товара")
-        List<String> images
+        @Schema(description = "Остаток на складе", example = "10")
+        Integer stock,
 
+        @Schema(description = "Список изображений товара")
+        List<String> images,
+
+        @Schema(description = "Характеристики товара", example = "{\"размер\": \"42, 43, 44\"}")
+        Map<String, String> specifications
 
 ) {}

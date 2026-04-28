@@ -16,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -38,6 +39,19 @@ class ProductServiceTest {
 
     @InjectMocks
     private ProductService service;
+
+    // Вспомогательные методы для создания ProductResponse
+    private ProductResponse createResponse(Long id, String name, BigDecimal price,
+                                           String brand, String category, String description,
+                                           Integer stock, List<String> images, Map<String, String> specs) {
+        return new ProductResponse(id, name, price, brand, category, description, stock, images, specs);
+    }
+
+    private ProductResponse createResponse(Long id, String name, BigDecimal price,
+                                           String brand, String category, String description,
+                                           List<String> images) {
+        return new ProductResponse(id, name, price, brand, category, description, null, images, null);
+    }
 
     @Test
     void removeImage_success() {
@@ -87,7 +101,7 @@ class ProductServiceTest {
         when(productRepository.existsByName("Updated")).thenReturn(false);
         when(productRepository.save(product)).thenReturn(saved);
         when(mapper.toResponse(saved)).thenReturn(
-                new ProductResponse(id, "Updated", null, null, null, null, List.of())
+                createResponse(id, "Updated", null, null, null, null, List.of())
         );
 
         service.updateProduct(id, request);
@@ -148,9 +162,7 @@ class ProductServiceTest {
         saved.setId(id);
         saved.setName("Updated");
 
-        ProductResponse response = new ProductResponse(
-                id, "Updated", null, null, null, null, List.of()
-        );
+        ProductResponse response = createResponse(id, "Updated", null, null, null, null, List.of());
 
         when(productRepository.findById(id)).thenReturn(Optional.of(product));
         when(productRepository.existsByName("Updated")).thenReturn(false);
@@ -193,7 +205,7 @@ class ProductServiceTest {
         when(categoryQueryService.findById(newCategoryId)).thenReturn(newCategory);
         when(productRepository.save(product)).thenReturn(saved);
         when(mapper.toResponse(saved)).thenReturn(
-                new ProductResponse(id, "Old", null, null, "Мячи", null, List.of())
+                createResponse(id, "Old", null, null, "Мячи", null, List.of())
         );
 
         ProductResponse result = service.updateProduct(id, request);
@@ -227,7 +239,7 @@ class ProductServiceTest {
         when(productRepository.existsByName("Updated")).thenReturn(false);
         when(productRepository.save(product)).thenReturn(saved);
         when(mapper.toResponse(saved)).thenReturn(
-                new ProductResponse(id, "Updated", null, null, "Ракетки", null, List.of())
+                createResponse(id, "Updated", null, null, "Ракетки", null, List.of())
         );
 
         ProductResponse result = service.updateProduct(id, request);
@@ -241,7 +253,7 @@ class ProductServiceTest {
         Long id = 1L;
 
         UpdateProductRequest request = new UpdateProductRequest();
-        request.setName("Old");  // То же имя, что и у существующего продукта
+        request.setName("Old");
 
         Product product = new Product();
         product.setId(id);
@@ -254,13 +266,12 @@ class ProductServiceTest {
         when(productRepository.findById(id)).thenReturn(Optional.of(product));
         when(productRepository.save(product)).thenReturn(saved);
         when(mapper.toResponse(saved)).thenReturn(
-                new ProductResponse(id, "Old", null, null, null, null, List.of())
+                createResponse(id, "Old", null, null, null, null, List.of())
         );
 
         ProductResponse result = service.updateProduct(id, request);
 
         assertEquals("Old", result.name());
-        // Проверяем, что валидация уникальности имени не вызывалась
         verify(productRepository, never()).existsByName(any());
     }
 
@@ -285,15 +296,7 @@ class ProductServiceTest {
         savedProduct.setName("Nike");
         savedProduct.setCategory(category);
 
-        ProductResponse response = new ProductResponse(
-                1L,
-                "Nike",
-                BigDecimal.valueOf(100),
-                null,
-                "Ракетки",
-                null,
-                List.of("img1.jpg")
-        );
+        ProductResponse response = createResponse(1L, "Nike", BigDecimal.valueOf(100), null, "Ракетки", null, List.of("img1.jpg"));
 
         when(productRepository.existsByName("Nike")).thenReturn(false);
         when(categoryQueryService.findById(1L)).thenReturn(category);
@@ -352,15 +355,7 @@ class ProductServiceTest {
         Product savedProduct = new Product();
         savedProduct.setId(1L);
 
-        ProductResponse response = new ProductResponse(
-                1L,
-                "Wilson Pro Staff",
-                BigDecimal.valueOf(15990),
-                "Wilson",
-                "Ракетки",
-                "Профессиональная теннисная ракетка",
-                List.of("img1.jpg", "img2.jpg")
-        );
+        ProductResponse response = createResponse(1L, "Wilson Pro Staff", BigDecimal.valueOf(15990), "Wilson", "Ракетки", "Профессиональная теннисная ракетка", List.of("img1.jpg", "img2.jpg"));
 
         when(productRepository.existsByName("Wilson Pro Staff")).thenReturn(false);
         when(categoryQueryService.findById(1L)).thenReturn(category);
@@ -398,9 +393,7 @@ class ProductServiceTest {
         Product savedProduct = new Product();
         savedProduct.setId(1L);
 
-        ProductResponse response = new ProductResponse(
-                1L, "Nike", BigDecimal.valueOf(100), null, null, null, null
-        );
+        ProductResponse response = createResponse(1L, "Nike", BigDecimal.valueOf(100), null, null, null, null);
 
         when(productRepository.existsByName("Nike")).thenReturn(false);
         when(categoryQueryService.findById(1L)).thenReturn(category);

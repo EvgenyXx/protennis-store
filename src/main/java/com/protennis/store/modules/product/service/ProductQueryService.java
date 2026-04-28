@@ -22,44 +22,25 @@ public class ProductQueryService {
 
     public Page<ProductCardResponse> getAll(int page, int size) {
         log.debug("Fetching products: page={}, size={}", page, size);
-
         Pageable pageable = PageRequest.of(page, size);
-
         Page<ProductCardResponse> result = productRepository.findAll(pageable)
                 .map(productMapper::toCard);
-
         log.debug("Fetched {} products", result.getNumberOfElements());
-
         return result;
-
-        // TODO: рассмотреть кеширование списка товаров
-        // Возможный вариант:
-        // @Cacheable(value = "products", key = "#page + '-' + #size")
-        // ⚠️ учитывать инвалидирование кеша при create/update/delete
     }
 
     public ProductResponse findByProductId(Long productId) {
-
-        // TODO: добавить кеширование по ID (приоритетнее, чем список)
-        // Возможный вариант:
-        // @Cacheable(value = "product", key = "#productId")
-
         return productRepository.findById(productId)
                 .map(productMapper::toResponse)
                 .orElseThrow(() -> {
                     log.warn("Product not found: id={}", productId);
                     return new ProductNotFoundException(productId);
                 });
-
-        // TODO: при добавлении кеша не забыть:
-        // @CacheEvict при update/delete продукта
     }
 
     public Page<ProductCardResponse> getAll(Long categoryId, int page, int size) {
         log.debug("Fetching products: categoryId={}, page={}, size={}", categoryId, page, size);
-
         Pageable pageable = PageRequest.of(page, size);
-
         Page<ProductCardResponse> result;
 
         if (categoryId != null) {
@@ -71,8 +52,17 @@ public class ProductQueryService {
                     .findAll(pageable)
                     .map(productMapper::toCard);
         }
+        return result;
+    }
 
-
+    // 🔍 ПОИСК по названию, бренду, описанию
+    public Page<ProductCardResponse> search(String query, int page, int size) {
+        log.debug("Searching products: query={}, page={}, size={}", query, page, size);
+        Pageable pageable = PageRequest.of(page, size);
+        Page<ProductCardResponse> result = productRepository
+                .search(query, pageable)
+                .map(productMapper::toCard);
+        log.debug("Found {} products for query '{}'", result.getNumberOfElements(), query);
         return result;
     }
 }

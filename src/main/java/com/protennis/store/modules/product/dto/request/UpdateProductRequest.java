@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 @Data
 @Schema(description = "Запрос на обновление товара")
@@ -39,4 +40,6 @@ public class UpdateProductRequest {
     private List<
             @NotBlank
                     String> images;
+
+    private Map<String, String> specifications;//todo доделать свгер описание
 }

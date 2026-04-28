@@ -6,6 +6,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 @Getter
 @Setter
@@ -39,4 +40,6 @@ public class CreateProductRequest {
     private Integer stock;
 
     private List<String> images;
+
+    private Map<String, String> specifications;
 }

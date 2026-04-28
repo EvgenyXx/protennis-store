@@ -29,6 +29,189 @@ class ProductQueryServiceTest {
         service = new ProductQueryService(productRepository, productMapper);
     }
 
+    @Test
+    void shouldSearchProductsByQuery() {
+        // given
+        String query = "butterfly";
+        Product product = new Product();
+        product.setId(1L);
+        product.setName("Butterfly Viscaria");
+        product.setBrand("Butterfly");
+        product.setDescription("Легендарное основание");
+        product.setPrice(BigDecimal.valueOf(15000));
+        product.setStock(10);
+
+        ProductCardResponse response = new ProductCardResponse(
+                1L, "Butterfly Viscaria", BigDecimal.valueOf(15000), "img.jpg", 10
+        );
+
+        Page<Product> page = new PageImpl<>(List.of(product));
+
+        when(productRepository.search(eq(query), any(Pageable.class))).thenReturn(page);
+        when(productMapper.toCard(product)).thenReturn(response);
+
+        // when
+        Page<ProductCardResponse> result = service.search(query, 0, 10);
+
+        // then
+        assertEquals(1, result.getTotalElements());
+        assertEquals("Butterfly Viscaria", result.getContent().get(0).name());
+        assertEquals("Butterfly", result.getContent().get(0).name().contains("Butterfly") ? "Butterfly" : null);
+
+        verify(productRepository).search(eq(query), any(Pageable.class));
+        verify(productMapper).toCard(product);
+    }
+
+    @Test
+    void shouldReturnEmptyPageWhenSearchFindsNothing() {
+        // given
+        String query = "nonexistent";
+        Page<Product> emptyPage = Page.empty();
+
+        when(productRepository.search(eq(query), any(Pageable.class))).thenReturn(emptyPage);
+
+        // when
+        Page<ProductCardResponse> result = service.search(query, 0, 10);
+
+        // then
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+        assertEquals(0, result.getTotalElements());
+
+        verify(productRepository).search(eq(query), any(Pageable.class));
+        verifyNoInteractions(productMapper);
+    }
+
+    @Test
+    void shouldSearchByBrand() {
+        // given
+        String query = "dhs";
+        Product product = new Product();
+        product.setId(2L);
+        product.setName("DHS Hurricane 3");
+        product.setBrand("DHS");
+        product.setDescription("Накладка");
+        product.setPrice(BigDecimal.valueOf(4000));
+        product.setStock(20);
+
+        ProductCardResponse response = new ProductCardResponse(
+                2L, "DHS Hurricane 3", BigDecimal.valueOf(4000), "img.jpg", 20
+        );
+
+        Page<Product> page = new PageImpl<>(List.of(product));
+
+        when(productRepository.search(eq(query), any(Pageable.class))).thenReturn(page);
+        when(productMapper.toCard(product)).thenReturn(response);
+
+        // when
+        Page<ProductCardResponse> result = service.search(query, 0, 10);
+
+        // then
+        assertEquals(1, result.getTotalElements());
+        assertEquals("DHS Hurricane 3", result.getContent().get(0).name());
+
+        verify(productRepository).search(eq(query), any(Pageable.class));
+    }
+
+    @Test
+    void shouldSearchByDescription() {
+        // given
+        String query = "легендарное";
+        Product product = new Product();
+        product.setId(1L);
+        product.setName("Butterfly Viscaria");
+        product.setDescription("Легендарное основание от Butterfly");
+        product.setPrice(BigDecimal.valueOf(15000));
+        product.setStock(10);
+
+        ProductCardResponse response = new ProductCardResponse(
+                1L, "Butterfly Viscaria", BigDecimal.valueOf(15000), "img.jpg", 10
+        );
+
+        Page<Product> page = new PageImpl<>(List.of(product));
+
+        when(productRepository.search(eq(query), any(Pageable.class))).thenReturn(page);
+        when(productMapper.toCard(product)).thenReturn(response);
+
+        // when
+        Page<ProductCardResponse> result = service.search(query, 0, 10);
+
+        // then
+        assertEquals(1, result.getTotalElements());
+        verify(productRepository).search(eq(query), any(Pageable.class));
+    }
+
+    @Test
+    void shouldSearchWithCaseInsensitive() {
+        // given
+        String query = "BUTTERFLY";
+        Product product = new Product();
+        product.setId(1L);
+        product.setName("Butterfly Viscaria");
+        product.setBrand("Butterfly");
+        product.setPrice(BigDecimal.valueOf(15000));
+        product.setStock(10);
+
+        ProductCardResponse response = new ProductCardResponse(
+                1L, "Butterfly Viscaria", BigDecimal.valueOf(15000), "img.jpg", 10
+        );
+
+        Page<Product> page = new PageImpl<>(List.of(product));
+
+        when(productRepository.search(eq(query), any(Pageable.class))).thenReturn(page);
+        when(productMapper.toCard(product)).thenReturn(response);
+
+        // when
+        Page<ProductCardResponse> result = service.search(query, 0, 10);
+
+        // then
+        assertEquals(1, result.getTotalElements());
+        verify(productRepository).search(eq(query), any(Pageable.class));
+    }
+
+    @Test
+    void shouldReturnMultipleSearchResults() {
+        // given
+        String query = "butterfly";
+        Product product1 = new Product();
+        product1.setId(1L);
+        product1.setName("Butterfly Viscaria");
+        product1.setPrice(BigDecimal.valueOf(15000));
+        product1.setStock(10);
+
+        Product product2 = new Product();
+        product2.setId(5L);
+        product2.setName("Butterfly Free Chack");
+        product2.setPrice(BigDecimal.valueOf(1500));
+        product2.setStock(15);
+
+        ProductCardResponse response1 = new ProductCardResponse(
+                1L, "Butterfly Viscaria", BigDecimal.valueOf(15000), "img1.jpg", 10
+        );
+        ProductCardResponse response2 = new ProductCardResponse(
+                5L, "Butterfly Free Chack", BigDecimal.valueOf(1500), "img2.jpg", 15
+        );
+
+        Page<Product> page = new PageImpl<>(List.of(product1, product2));
+
+        when(productRepository.search(eq(query), any(Pageable.class))).thenReturn(page);
+        when(productMapper.toCard(product1)).thenReturn(response1);
+        when(productMapper.toCard(product2)).thenReturn(response2);
+
+        // when
+        Page<ProductCardResponse> result = service.search(query, 0, 10);
+
+        // then
+        assertEquals(2, result.getTotalElements());
+        assertEquals("Butterfly Viscaria", result.getContent().get(0).name());
+        assertEquals("Butterfly Free Chack", result.getContent().get(1).name());
+        assertEquals(BigDecimal.valueOf(15000), result.getContent().get(0).price());
+        assertEquals(BigDecimal.valueOf(1500), result.getContent().get(1).price());
+
+        verify(productRepository).search(eq(query), any(Pageable.class));
+        verify(productMapper, times(2)).toCard(any(Product.class));
+    }
+
 
     @Test
     void shouldReturnPagedProducts() {

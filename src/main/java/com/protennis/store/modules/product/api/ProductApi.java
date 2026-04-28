@@ -11,4 +11,6 @@ public final class ProductApi {
     public static final String PRODUCT_ID_PATH = "/{productId}";
     public static final String IMAGE_ID = "/images/{imageId}";
     public static final String DELETE_IMAGE = ID_PATH + IMAGE_ID;
+
+    public static final String SEARCH_PATH = "/search";
 }

@@ -21,6 +21,7 @@ public interface ProductMapper {
 
     @Mapping(target = "images", expression = "java(mapImages(product))")
     @Mapping(target = "category", source = "category.name")
+    @Mapping(target = "stock", source = "stock")
     ProductResponse toResponse(Product product);
 
     // 🔥 ВОТ ПРАВИЛЬНО

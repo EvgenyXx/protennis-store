@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Admin | Товары</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏓</text></svg>">
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="p-6 text-white" style="
@@ -29,9 +30,15 @@
     </div>
 </div>
 
-<!-- СПИСОК -->
+<!-- ПОИСК -->
 <div class="mb-6">
-    <h2 class="text-xl mb-2">📋 Список товаров</h2>
+    <h2 class="text-xl mb-2">🔍 Поиск товаров</h2>
+    <div class="flex gap-2 mb-3">
+        <input id="searchQuery" type="text" placeholder="Введите название, бренд или описание..."
+               class="w-full p-2 border rounded bg-transparent"
+               onkeyup="if(event.key==='Enter')searchProducts()">
+        <button onclick="searchProducts()" class="bg-blue-600 px-4 py-2 rounded whitespace-nowrap">🔍 Искать</button>
+    </div>
     <div id="productList" class="space-y-2"></div>
 </div>
 
@@ -42,8 +49,21 @@
     <textarea id="description" placeholder="Описание" class="w-full p-2 border rounded bg-transparent"></textarea>
     <input id="price" type="number" placeholder="Цена" class="w-full p-2 border rounded bg-transparent"/>
     <input id="brand" placeholder="Бренд" class="w-full p-2 border rounded bg-transparent"/>
-    <input id="category" placeholder="Категория" class="w-full p-2 border rounded bg-transparent"/>
+
+    <!-- Выбор категории -->
+    <select id="category" class="w-full p-2 border rounded bg-transparent">
+        <option value="">Выберите категорию</option>
+    </select>
+
     <input id="stock" type="number" placeholder="Остаток" class="w-full p-2 border rounded bg-transparent"/>
+
+    <!-- Характеристики -->
+    <div>
+        <label class="text-sm text-gray-400">Характеристики (ключ: значение, по одному на строку)</label>
+        <textarea id="specifications" placeholder="Размер: 42, 43, 44&#10;Цвет: Синий&#10;Материал: Кожа"
+                  class="w-full p-2 border rounded bg-transparent" rows="3"></textarea>
+    </div>
+
     <input id="files" type="file" multiple class="mb-3"/>
 
     <div class="flex gap-3">
@@ -57,24 +77,55 @@
 </div>
 
 <script>
-    async function loadProducts() {
-        const res = await fetch("http://localhost:8080/api/v1/products");
+    async function loadCategories() {
+        const res = await fetch("/api/v1/categories");
         const data = await res.json();
+        const categories = Array.isArray(data) ? data : data.content || [];
+        const select = document.getElementById("category");
+        categories.forEach(c => {
+            const option = document.createElement("option");
+            option.value = c.id;
+            option.textContent = c.name;
+            select.appendChild(option);
+        });
+    }
+
+    async function searchProducts() {
+        const query = document.getElementById("searchQuery").value.trim();
+        if (!query) {
+            document.getElementById("productList").innerHTML = "";
+            return;
+        }
+
+        const res = await fetch(`/api/v1/products/search?query=${encodeURIComponent(query)}`);
+
+        if (res.status === 204) {
+            document.getElementById("productList").innerHTML = `<div class="text-gray-400 p-3">Ничего не найдено</div>`;
+            return;
+        }
+
+        const data = await res.json();
+        const products = data.content || [];
 
         const list = document.getElementById("productList");
         list.innerHTML = "";
 
-        data.content.forEach(p => {
+        if (!products.length) {
+            list.innerHTML = `<div class="text-gray-400 p-3">Ничего не найдено</div>`;
+            return;
+        }
+
+        products.forEach(p => {
             const div = document.createElement("div");
             div.className = "p-3 bg-white/10 backdrop-blur-md rounded shadow cursor-pointer hover:bg-white/20 border border-white/20";
-            div.innerHTML = `<b>${p.name}</b> (ID: ${p.id})`;
+            div.innerHTML = `<b>${p.name}</b> (ID: ${p.id})<br><span class="text-sm text-gray-400">${p.brand || ''}</span>`;
             div.onclick = () => fillForm(p.id);
             list.appendChild(div);
         });
     }
 
     async function fillForm(id) {
-        const res = await fetch(`http://localhost:8080/api/v1/products/${id}`);
+        const res = await fetch(`/api/v1/products/${id}`);
         const p = await res.json();
 
         document.getElementById("productId").value = p.id;
@@ -82,50 +133,66 @@
         document.getElementById("description").value = p.description || "";
         document.getElementById("price").value = p.price || "";
         document.getElementById("brand").value = p.brand || "";
-        document.getElementById("category").value = p.category || "";
+        document.getElementById("category").value = p.categoryId || "";
         document.getElementById("stock").value = p.stock || "";
+
+        if (p.specifications) {
+            const specs = Object.entries(p.specifications)
+                .map(([k, v]) => `${k}: ${v}`)
+                .join("\n");
+            document.getElementById("specifications").value = specs;
+        } else {
+            document.getElementById("specifications").value = "";
+        }
     }
 
     async function uploadImages(files) {
         if (!files.length) return [];
-
         const formData = new FormData();
         for (let f of files) {
             formData.append("files", f);
         }
-
-        const res = await fetch("http://localhost:8080/api/v1/images/upload", {
+        const res = await fetch("/api/v1/images/upload", {
             method: "POST",
             body: formData
         });
-
         const data = await res.json();
         return data.urls;
+    }
+
+    function parseSpecifications() {
+        const text = document.getElementById("specifications").value.trim();
+        if (!text) return null;
+        const specs = {};
+        text.split("\n").forEach(line => {
+            const [key, ...valueParts] = line.split(":");
+            if (key && valueParts.length) {
+                specs[key.trim()] = valueParts.join(":").trim();
+            }
+        });
+        return Object.keys(specs).length ? specs : null;
     }
 
     async function createProduct() {
         const files = document.getElementById("files").files;
         const imageUrls = await uploadImages(files);
-
         const product = {
             name: getValue("name"),
             description: getValue("description"),
             price: getNumber("price"),
             brand: getValue("brand"),
-            category: getValue("category"),
+            categoryId: getNumber("category"),
             stock: getNumber("stock"),
+            specifications: parseSpecifications(),
             images: imageUrls
         };
-
-        const res = await fetch("http://localhost:8080/api/v1/products", {
+        const res = await fetch("/api/v1/products", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(product)
         });
-
         if (res.ok) {
             alert("✅ Создано");
-            loadProducts();
         } else {
             alert("❌ Ошибка");
         }
@@ -133,34 +200,29 @@
 
     async function updateProduct() {
         const id = document.getElementById("productId").value;
-
         if (!id) {
             alert("❌ Сначала выбери товар");
             return;
         }
-
         const files = document.getElementById("files").files;
         const imageUrls = await uploadImages(files);
-
         const product = {
             name: getValue("name"),
             description: getValue("description"),
             price: getNumber("price"),
             brand: getValue("brand"),
-            category: getValue("category"),
+            categoryId: getNumber("category"),
             stock: getNumber("stock"),
+            specifications: parseSpecifications(),
             images: imageUrls.length ? imageUrls : null
         };
-
-        const res = await fetch(`http://localhost:8080/api/v1/products/${id}`, {
+        const res = await fetch(`/api/v1/products/${id}`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(product)
         });
-
         if (res.ok) {
             alert("✅ Обновлено");
-            loadProducts();
         } else {
             alert("❌ Ошибка");
         }
@@ -176,7 +238,7 @@
         return v ? Number(v) : null;
     }
 
-    loadProducts();
+    loadCategories();
 </script>
 </body>
 </html>

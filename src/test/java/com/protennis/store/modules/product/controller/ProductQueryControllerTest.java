@@ -120,7 +120,7 @@ class ProductQueryControllerTest {
         Long productId = 1L;
         ProductResponse product = new ProductResponse(
                 productId, "Test product", BigDecimal.valueOf(100),
-                "Nike", "Rackets", "Good racket", List.of("image.jpg")
+                "Nike", "Rackets", "Good racket", 10, List.of("image.jpg"), null
         );
 
         when(productQueryService.findByProductId(productId)).thenReturn(product);

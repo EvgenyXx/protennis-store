@@ -3,12 +3,15 @@ package com.protennis.store.modules.product.model;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Entity
 @Table(name = "products",
@@ -38,15 +41,17 @@ public class Product {
 
     private String brand;
 
-
     @ManyToOne
     @JoinColumn(name = "category_id")
     private Category category;
 
-
     private Integer stock;
 
-    // 🔥 ВАЖНО: список изображений
+    // Характеристики (размер, цвет, толщина...)
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private Map<String, String> specifications;
+
     @Builder.Default
     @OneToMany(
             mappedBy = "product",
@@ -61,5 +66,4 @@ public class Product {
 
     @UpdateTimestamp
     private LocalDateTime updatedAt;
-
 }

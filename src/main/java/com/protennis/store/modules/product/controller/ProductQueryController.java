@@ -60,4 +60,29 @@ public class ProductQueryController {
     ) {
         return productQueryService.findByProductId(productId);
     }
+
+    @GetMapping(ProductApi.SEARCH_PATH)
+    @Operation(summary = "Поиск товаров по названию, бренду или описанию")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Товары найдены"),
+            @ApiResponse(responseCode = "204", description = "Ничего не найдено")
+    })
+    public ResponseEntity<PagedModel<ProductCardResponse>> search(
+            @Parameter(description = "Поисковый запрос", example = "Butterfly", required = true)
+            @RequestParam String query,
+
+            @Parameter(description = "Номер страницы (начиная с 0)", example = "0")
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+
+            @Parameter(description = "Количество элементов на странице", example = "10")
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size
+    ) {
+        Page<ProductCardResponse> result = productQueryService.search(query, page, size);
+
+        if (result.isEmpty()) {
+            return ResponseEntity.noContent().build();
+        }
+
+        return ResponseEntity.ok(new PagedModel<>(result));//todo тесты
+    }
 }

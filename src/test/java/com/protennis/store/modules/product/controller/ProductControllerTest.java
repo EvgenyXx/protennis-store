@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -35,6 +36,13 @@ class ProductControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    // Вспомогательный метод
+    private ProductResponse createResponse(Long id, String name, BigDecimal price,
+                                           String brand, String category, String description,
+                                           Integer stock, List<String> images, Map<String, String> specs) {
+        return new ProductResponse(id, name, price, brand, category, description, stock, images, specs);
+    }
+
     // ========== CREATE ==========
 
     @Test
@@ -42,7 +50,8 @@ class ProductControllerTest {
         CreateProductRequest request = CreateProductRequest.builder()
                 .name("Nike").price(BigDecimal.valueOf(100)).stock(10).categoryId(1L).build();
 
-        ProductResponse response = new ProductResponse(1L, "Nike", BigDecimal.valueOf(100), null, null, null, List.of());
+        ProductResponse response = createResponse(1L, "Nike", BigDecimal.valueOf(100),
+                null, null, null, 10, List.of(), null);
         when(productService.createProduct(any())).thenReturn(response);
 
         mockMvc.perform(post("/api/v1/products")
@@ -86,7 +95,8 @@ class ProductControllerTest {
         request.setName("Updated");
         request.setPrice(BigDecimal.valueOf(200));
 
-        ProductResponse response = new ProductResponse(productId, "Updated", BigDecimal.valueOf(200), "Wilson", "Ракетки", "Описание", List.of("img1.jpg"));
+        ProductResponse response = createResponse(productId, "Updated", BigDecimal.valueOf(200),
+                "Wilson", "Ракетки", "Описание", 5, List.of("img1.jpg"), null);
         when(productService.updateProduct(eq(productId), any())).thenReturn(response);
 
         mockMvc.perform(put("/api/v1/products/{productId}", productId)
@@ -143,7 +153,8 @@ class ProductControllerTest {
         UpdateProductRequest request = new UpdateProductRequest();
         request.setCategoryId(2L);
 
-        ProductResponse response = new ProductResponse(productId, "Old", BigDecimal.valueOf(100), null, "Мячи", null, List.of());
+        ProductResponse response = createResponse(productId, "Old", BigDecimal.valueOf(100),
+                null, "Мячи", null, 10, List.of(), null);
         when(productService.updateProduct(eq(productId), any())).thenReturn(response);
 
         mockMvc.perform(put("/api/v1/products/{productId}", productId)
@@ -159,7 +170,8 @@ class ProductControllerTest {
         UpdateProductRequest request = new UpdateProductRequest();
         request.setImages(List.of("img1.jpg", "img2.jpg"));
 
-        ProductResponse response = new ProductResponse(productId, "Old", BigDecimal.valueOf(100), null, null, null, List.of("img1.jpg", "img2.jpg"));
+        ProductResponse response = createResponse(productId, "Old", BigDecimal.valueOf(100),
+                null, null, null, 10, List.of("img1.jpg", "img2.jpg"), null);
         when(productService.updateProduct(eq(productId), any())).thenReturn(response);
 
         mockMvc.perform(put("/api/v1/products/{productId}", productId)
