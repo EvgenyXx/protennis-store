@@ -1,232 +1,186 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ProTennis Store</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏓</text></svg>">
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
-        body { font-family: 'Inter', sans-serif; }
-        .glass { background: rgba(255,255,255,0.08); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.15); }
-        .glass-card { background: rgba(255,255,255,0.06); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); transition: all 0.3s ease; }
-        .glass-card:hover { background: rgba(255,255,255,0.12); transform: translateY(-4px); box-shadow: 0 20px 40px rgba(0,0,0,0.3); }
-        .category-btn { transition: all 0.3s ease; }
-        .category-btn:hover { transform: translateY(-2px); }
-        .category-btn.active { background: linear-gradient(135deg, #3B82F6, #6366F1); box-shadow: 0 4px 15px rgba(59,130,246,0.4); }
-        .vk-icon { display: inline-block; width: 20px; height: 20px; background: #0077FF; border-radius: 4px; position: relative; }
-        .vk-icon::after { content: 'VK'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: white; }
+        body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%); min-height: 100vh; }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-8px); box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); }
+        .category-active { background: linear-gradient(135deg, #6366f1, #8b5cf6) !important; color: white !important; box-shadow: 0 4px 15px rgba(99,102,241,0.4); }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
-<body class="text-white min-h-screen" style="background: url('/img.png') no-repeat center center fixed; background-size: cover;">
-<div class="fixed inset-0 bg-black bg-opacity-50 -z-10"></div>
+<body>
 
-<!-- НАВБАР -->
-<nav class="glass sticky top-0 z-50 border-b border-white/10">
-    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-            <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center text-xl">🏓</div>
-            <div>
-                <h1 class="text-2xl font-extrabold tracking-tight">
-                    <span class="text-white">Pro</span><span class="text-blue-400">Tennis</span>
-                </h1>
-                <p class="text-xs text-gray-400">магазин настольного тенниса</p>
-            </div>
-        </div>
-        <div class="flex items-center gap-4">
-            <a href="https://vk.me/id220905051" target="_blank" class="text-sm text-blue-400 hover:text-blue-300 transition flex items-center gap-2">
-                <span class="vk-icon"></span> Написать
-            </a>
+<!-- НАВБАР С КАТЕГОРИЯМИ -->
+<div class="navbar bg-base-100/50 backdrop-blur-lg border-b border-base-content/10 sticky top-0 z-50 py-2 px-4 flex flex-wrap gap-y-2">
+    <div class="flex items-center gap-3 shrink-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-xl shadow-lg">🏓</div>
+        <div>
+            <h1 class="text-xl font-extrabold leading-tight"><span class="text-white">Pro</span><span class="text-primary">Tennis</span></h1>
+            <p class="text-xs text-base-content/50 hidden sm:block">настольный теннис</p>
         </div>
     </div>
-</nav>
 
-<!-- КАТЕГОРИИ -->
-<div class="max-w-7xl mx-auto px-6 pt-8 pb-4">
-    <h2 class="text-lg font-semibold mb-4 text-gray-300">📂 Категории</h2>
-    <div id="categories" class="flex gap-3 overflow-x-auto pb-2 scrollbar-hide"></div>
+    <div id="categories" class="flex gap-1.5 overflow-x-auto scrollbar-hide w-full sm:flex-1 sm:ml-4"></div>
 </div>
 
-<!-- СЕТКА ТОВАРОВ -->
-<div class="max-w-7xl mx-auto px-6 pb-12">
-    <div id="products" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5"></div>
+<div class="max-w-7xl mx-auto px-4 py-6">
+    <!-- ТОВАРЫ -->
+    <div id="products" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
 </div>
 
-<!-- МОДАЛКА ТОВАРА -->
-<div id="modal" class="fixed inset-0 bg-black bg-opacity-70 hidden items-center justify-center z-50 p-4" onclick="if(event.target===this)closeModal()">
-    <div class="glass rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border-white/20">
-        <div class="sticky top-0 glass rounded-t-2xl p-4 flex justify-between items-center border-b border-white/10">
+<!-- МОДАЛКА -->
+<dialog id="modal" class="modal">
+    <div class="modal-box max-w-2xl p-0 bg-base-100/95 backdrop-blur-xl border border-base-content/10">
+        <div class="sticky top-0 bg-base-100/95 backdrop-blur-xl p-4 flex justify-between items-center border-b border-base-content/10 rounded-t-2xl z-10">
             <h2 id="modal-name" class="text-xl font-bold"></h2>
-            <button onclick="closeModal()" class="text-2xl hover:text-red-400 transition w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10">✖</button>
+            <button onclick="closeModal()" class="btn btn-sm btn-circle btn-ghost text-xl">✖</button>
         </div>
 
-        <!-- ГАЛЕРЕЯ -->
-        <div class="relative">
-            <img id="modal-img" class="w-full h-80 object-cover"/>
-            <button onclick="prevImage()" class="absolute left-3 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 w-10 h-10 rounded-full text-xl transition">←</button>
-            <button onclick="nextImage()" class="absolute right-3 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 w-10 h-10 rounded-full text-xl transition">→</button>
-            <div id="image-counter" class="absolute bottom-3 left-1/2 -translate-x-1/2 bg-black/60 px-3 py-1 rounded-full text-sm"></div>
+        <div class="relative bg-base-300/50">
+            <img id="modal-img" class="w-full h-64 sm:h-80 object-cover"/>
+            <button onclick="prevImage()" class="absolute left-2 top-1/2 -translate-y-1/2 btn btn-circle btn-sm btn-ghost bg-base-100/50">←</button>
+            <button onclick="nextImage()" class="absolute right-2 top-1/2 -translate-y-1/2 btn btn-circle btn-sm btn-ghost bg-base-100/50">→</button>
+            <div id="image-counter" class="absolute bottom-2 left-1/2 -translate-x-1/2 badge badge-neutral"></div>
         </div>
 
-        <!-- ИНФО -->
         <div class="p-6 space-y-4">
-            <div class="flex items-center gap-3 flex-wrap">
-                <span id="modal-brand" class="bg-blue-500/20 text-blue-300 px-3 py-1 rounded-full text-sm"></span>
-                <span id="modal-category" class="bg-purple-500/20 text-purple-300 px-3 py-1 rounded-full text-sm"></span>
-                <span id="modal-stock" class="bg-green-500/20 text-green-300 px-3 py-1 rounded-full text-sm"></span>
+            <div class="flex flex-wrap gap-2">
+                <span id="modal-brand" class="badge badge-info badge-lg"></span>
+                <span id="modal-category" class="badge badge-secondary badge-lg"></span>
+                <span id="modal-stock" class="badge badge-success badge-lg"></span>
             </div>
 
-            <p id="modal-description" class="text-gray-300 leading-relaxed"></p>
+            <p id="modal-description" class="text-base-content/70 leading-relaxed"></p>
 
-            <!-- ХАРАКТЕРИСТИКИ -->
-            <div id="modal-specs" class="space-y-2" style="display:none;">
-                <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider">📋 Характеристики</h3>
+            <div id="modal-specs" style="display:none;">
+                <h3 class="text-sm font-semibold text-base-content/50 uppercase tracking-wider mb-2">📋 Характеристики</h3>
                 <div id="modal-specs-list" class="grid grid-cols-2 gap-2"></div>
             </div>
 
-            <div class="flex items-center justify-between pt-4 border-t border-white/10">
-                <span id="modal-price" class="text-3xl font-bold text-green-400"></span>
-                <button onclick="buyProduct()" class="bg-gradient-to-r from-blue-500 to-blue-700 hover:from-blue-400 hover:to-blue-600 px-8 py-3 rounded-xl font-bold text-lg transition transform hover:scale-105 shadow-lg inline-flex items-center gap-2">
-                    <span class="vk-icon" style="width:18px;height:18px;font-size:8px;"></span> Купить
+            <div class="flex items-center justify-between pt-4 border-t border-base-content/10">
+                <span id="modal-price" class="text-3xl font-bold text-success"></span>
+                <button onclick="buyProduct()" class="btn btn-primary btn-lg rounded-xl shadow-lg shadow-primary/20">
+                    💬 Купить
                 </button>
             </div>
         </div>
     </div>
-</div>
+</dialog>
 
 <script>
-    let images = [];
-    let current = 0;
-    let currentProductId = null;
-    let currentProductName = null;
-    let currentProductPrice = null;
-    let selectedCategoryId = null;
+    let images = [], current = 0, currentProductId = null, currentProductName = null, currentProductPrice = null, selectedCategoryId = null;
 
-    // 📂 КАТЕГОРИИ
     fetch("/api/v1/categories")
         .then(res => res.json())
         .then(data => {
             const container = document.getElementById("categories");
-            const categories = Array.isArray(data) ? data : data.content || [];
+            const cats = Array.isArray(data) ? data : data.content || [];
+            renderCategories(cats);
 
             function renderCategories(cats) {
                 container.innerHTML = "";
-
                 const allBtn = document.createElement("button");
-                allBtn.textContent = "🏓 Все товары";
-                allBtn.className = `category-btn px-5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap ${!selectedCategoryId ? 'active' : 'glass'}`;
+                allBtn.textContent = "🏓 Все";
+                allBtn.className = `btn btn-sm rounded-full shrink-0 ${!selectedCategoryId ? 'category-active' : 'btn-ghost'}`;
                 allBtn.onclick = () => { selectedCategoryId = null; renderCategories(cats); loadProducts(); };
                 container.appendChild(allBtn);
 
                 cats.forEach(c => {
                     const btn = document.createElement("button");
                     btn.textContent = c.name;
-                    btn.className = `category-btn px-5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap ${selectedCategoryId === c.id ? 'active' : 'glass'}`;
+                    btn.className = `btn btn-sm rounded-full shrink-0 ${selectedCategoryId === c.id ? 'category-active' : 'btn-ghost'}`;
                     btn.onclick = () => { selectedCategoryId = c.id; renderCategories(cats); loadProducts(); };
                     container.appendChild(btn);
                 });
             }
-            renderCategories(categories);
         });
 
-    // 🛍 ТОВАРЫ
     function loadProducts() {
         let url = "/api/v1/products";
         if (selectedCategoryId) url += `?categoryId=${selectedCategoryId}`;
-
-        fetch(url)
-            .then(res => res.json())
-            .then(data => {
-                const products = Array.isArray(data) ? data : data.content || [];
-                const container = document.getElementById("products");
-
-                if (!products.length) {
-                    container.innerHTML = `<div class="col-span-full text-center py-20 text-gray-400 text-lg">😔 Товаров пока нет</div>`;
-                    return;
-                }
-
-                container.innerHTML = products.map(p => {
-                    const img = p.mainImage ? p.mainImage : "https://via.placeholder.com/400x400?text=🏓";
-                    return `
-                    <div class="glass-card rounded-2xl overflow-hidden cursor-pointer group" onclick="openProduct(${p.id})">
-                        <div class="relative overflow-hidden">
-                            <img src="${img}" class="w-full h-56 object-cover group-hover:scale-110 transition duration-500" alt="${p.name}"/>
-                            ${p.stock != null && p.stock < 1 ? '<div class="absolute top-3 right-3 bg-red-500 px-2 py-1 rounded-lg text-xs">Нет в наличии</div>' : ''}
+        fetch(url).then(res => res.json()).then(data => {
+            const products = Array.isArray(data) ? data : data.content || [];
+            const container = document.getElementById("products");
+            if (!products.length) {
+                container.innerHTML = `<div class="col-span-full text-center py-20 text-base-content/40 text-lg">😔 Товаров пока нет</div>`;
+                return;
+            }
+            container.innerHTML = products.map(p => `
+                <div class="card card-hover bg-base-100/30 backdrop-blur-sm border border-base-content/10 shadow-xl cursor-pointer" onclick="openProduct(${p.id})">
+                    <figure class="h-56 overflow-hidden">
+                        <img src="${p.mainImage || 'https://placehold.co/400x400?text=🏓'}" class="w-full h-full object-cover hover:scale-110 transition duration-500" alt="${p.name}"/>
+                    </figure>
+                    <div class="card-body p-4">
+                        <h3 class="card-title text-base line-clamp-2">${p.name}</h3>
+                        <div class="flex justify-between items-center mt-2">
+                            <span class="text-lg font-bold text-success">${p.price} ₽</span>
+                            <span class="badge badge-outline badge-sm">${p.stock || 0} шт.</span>
                         </div>
-                        <div class="p-4">
-                            <h3 class="font-bold text-base mb-1 line-clamp-2">${p.name}</h3>
-                            <div class="flex items-center justify-between mt-2">
-                                <span class="text-lg font-bold text-green-400">${p.price} ₽</span>
-                                <span class="text-xs text-gray-400">${p.stock != null ? p.stock + ' шт.' : ''}</span>
-                            </div>
-                        </div>
-                    </div>`;
-                }).join("");
-            });
+                    </div>
+                </div>
+            `).join("");
+        });
     }
 
-    // 🔍 ДЕТАЛИ ТОВАРА
     function openProduct(id) {
         currentProductId = id;
-        fetch(`/api/v1/products/${id}`)
-            .then(res => res.json())
-            .then(p => {
-                currentProductName = p.name;
-                currentProductPrice = p.price;
-                images = p.images || [];
-                current = 0;
-                updateModalImage();
+        fetch(`/api/v1/products/${id}`).then(res => res.json()).then(p => {
+            currentProductName = p.name; currentProductPrice = p.price;
+            images = p.images || []; current = 0; updateModalImage();
 
-                document.getElementById("modal-name").textContent = p.name || "Без названия";
-                document.getElementById("modal-brand").textContent = p.brand ? "🏷 " + p.brand : "";
-                document.getElementById("modal-brand").style.display = p.brand ? "inline-block" : "none";
-                document.getElementById("modal-category").textContent = p.category ? "📂 " + p.category : "";
-                document.getElementById("modal-category").style.display = p.category ? "inline-block" : "none";
-                document.getElementById("modal-description").textContent = p.description || "Описание отсутствует";
-                document.getElementById("modal-price").textContent = `💰 ${p.price} ₽`;
+            document.getElementById("modal-name").textContent = p.name || "Без названия";
 
-                if (p.stock != null) {
-                    document.getElementById("modal-stock").textContent = p.stock > 0 ? `✅ В наличии: ${p.stock} шт.` : "❌ Нет в наличии";
-                    document.getElementById("modal-stock").className = p.stock > 0
-                        ? "bg-green-500/20 text-green-300 px-3 py-1 rounded-full text-sm"
-                        : "bg-red-500/20 text-red-300 px-3 py-1 rounded-full text-sm";
-                    document.getElementById("modal-stock").style.display = "inline-block";
-                } else {
-                    document.getElementById("modal-stock").style.display = "none";
-                }
+            const brand = document.getElementById("modal-brand");
+            brand.textContent = p.brand ? "🏷 " + p.brand : ""; brand.style.display = p.brand ? "inline-flex" : "none";
 
-                // ХАРАКТЕРИСТИКИ
-                const specsDiv = document.getElementById("modal-specs");
-                const specsList = document.getElementById("modal-specs-list");
-                if (p.specifications && Object.keys(p.specifications).length > 0) {
-                    specsDiv.style.display = "block";
-                    specsList.innerHTML = Object.entries(p.specifications)
-                        .map(([k, v]) => `<div class="glass px-3 py-2 rounded-lg text-sm"><span class="text-gray-400">${k}:</span> <span class="text-white">${v}</span></div>`)
-                        .join("");
-                } else {
-                    specsDiv.style.display = "none";
-                }
+            const cat = document.getElementById("modal-category");
+            cat.textContent = p.category ? "📂 " + p.category : ""; cat.style.display = p.category ? "inline-flex" : "none";
 
-                document.getElementById("modal").style.display = "flex";
-            });
+            document.getElementById("modal-description").textContent = p.description || "Описание отсутствует";
+            document.getElementById("modal-price").textContent = `💰 ${p.price} ₽`;
+
+            const stock = document.getElementById("modal-stock");
+            if (p.stock != null) {
+                stock.textContent = p.stock > 0 ? `✅ В наличии: ${p.stock} шт.` : "❌ Нет в наличии";
+                stock.className = `badge badge-lg ${p.stock > 0 ? 'badge-success' : 'badge-error'}`;
+                stock.style.display = "inline-flex";
+            } else { stock.style.display = "none"; }
+
+            const specsDiv = document.getElementById("modal-specs");
+            const specsList = document.getElementById("modal-specs-list");
+            if (p.specifications && Object.keys(p.specifications).length > 0) {
+                specsDiv.style.display = "block";
+                specsList.innerHTML = Object.entries(p.specifications).map(([k, v]) =>
+                    `<div class="bg-base-200/50 px-3 py-2 rounded-lg text-sm"><span class="text-base-content/50">${k}:</span> <span>${v}</span></div>`
+                ).join("");
+            } else { specsDiv.style.display = "none"; }
+
+            document.getElementById("modal").showModal();
+        });
     }
 
     function updateModalImage() {
-        document.getElementById("modal-img").src = images.length ? images[current] : "https://via.placeholder.com/800x400?text=🏓";
+        document.getElementById("modal-img").src = images.length ? images[current] : "https://placehold.co/800x400?text=🏓";
         document.getElementById("image-counter").textContent = images.length ? `${current + 1} / ${images.length}` : "";
     }
 
     function nextImage() { if (images.length) { current = (current + 1) % images.length; updateModalImage(); } }
     function prevImage() { if (images.length) { current = (current - 1 + images.length) % images.length; updateModalImage(); } }
-    function closeModal() { document.getElementById("modal").style.display = "none"; }
+    function closeModal() { document.getElementById("modal").close(); }
 
     function buyProduct() {
-        const message = `Здравствуйте! Хочу приобрести: ${currentProductName} за ${currentProductPrice}₽`;
-        window.open(`https://vk.me/id220905051?text=${encodeURIComponent(message)}`, '_blank');
+        window.open(`https://vk.com/alexanderchernov0?text=${encodeURIComponent(`Здравствуйте! Хочу приобрести: ${currentProductName} за ${currentProductPrice}₽`)}`, '_blank');
     }
 
-    // 🚀 СТАРТ
     loadProducts();
 </script>
 </body>
